@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Schaschlik">
+<meta name="theme-color" content="#08211a">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Schaschlik-Kasse</title>
+<style>
+:root{
+  --nacht:#08211a; --tanne:#11452f; --rot:#b81224; --gruen:#147a45;
+  --gold:#f5c959; --creme:#fcf5e6; --text:#26201a; --limo:#1f73a6; --naan:#9e631f;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;height:100%;overscroll-behavior:none}
+body{
+  background:linear-gradient(var(--tanne),var(--nacht)) fixed var(--nacht);
+  color:#fff;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+h2,h3{margin:0}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.snow span{position:absolute;color:rgba(255,255,255,.13)}
+
+#shell{height:100vh;height:100dvh;display:flex;flex-direction:column;position:relative}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:10px 20px}
+h1{margin:0;font:700 28px/1.1 "New York",Georgia,serif;color:var(--gold);white-space:nowrap}
+nav{display:flex;gap:4px;background:rgba(255,255,255,.1);padding:4px;border-radius:999px}
+nav button{padding:10px 22px;border-radius:999px;font-weight:600;font-size:17px;color:var(--creme)}
+nav button.aktiv{background:var(--gold);color:var(--nacht)}
+.heute{justify-self:end;background:rgba(255,255,255,.12);color:var(--creme);padding:9px 16px;border-radius:999px;font-weight:600;font-size:16px;white-space:nowrap}
+main{flex:1;min-height:0;overflow:auto;padding:0 20px 14px;-webkit-overflow-scrolling:touch}
+
+/* Kasse */
+.kasse{height:100%;display:grid;gap:16px;grid-template-columns:1fr min(440px,40%);grid-template-rows:minmax(0,1fr)}
+.tiles{display:grid;gap:16px;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;min-height:0}
+.t-menue{grid-column:1/3}
+.t{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  padding:16px;border-radius:28px;border:3px solid rgba(245,201,89,.8);color:#fff;text-align:center;
+  background-color:var(--c);background-image:linear-gradient(rgba(255,255,255,.16),rgba(0,0,0,.16));
+  transition:transform .1s;min-width:0;
+}
+.t:active{transform:scale(.97)}
+.t .ico{font-size:40px;line-height:1}
+.t .name{font-size:34px;font-weight:700}
+.t .info{font-size:17px;opacity:.92;max-width:26ch}
+.t .preis{font-size:44px;font-weight:800}
+.badge{position:absolute;top:10px;right:10px;min-width:48px;height:48px;padding:0 14px;border-radius:24px;background:var(--gold);color:var(--nacht);font-size:26px;font-weight:800;display:flex;align-items:center;justify-content:center}
+
+.bon{display:flex;flex-direction:column;gap:12px;min-height:0}
+.pl{flex:1;min-height:0;display:flex;flex-direction:column;background:rgba(255,255,255,.08);border-radius:24px}
+.plh{display:flex;justify-content:space-between;gap:10px;padding:14px;color:var(--creme);font-size:15px}
+.plh b{color:var(--gold);font-size:17px;white-space:nowrap}
+.plh span{text-align:right}
+.posten{flex:1;overflow:auto;padding:0 12px 12px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.leer{text-align:center;color:rgba(252,245,230,.7);margin:24px 0}
+.leer.big{font-size:22px;margin-top:60px}
+
+.pc{background:var(--creme);color:var(--text);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.ph{display:flex;align-items:center;gap:10px;font-size:18px}
+.ph b{flex:1}
+.ph .x{color:var(--rot);font-size:24px;width:44px;height:34px;line-height:1}
+.sk{font-size:16px}
+.tgs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tg{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;background:#9a9a9a;color:#fff;transition:transform .1s;min-width:0}
+.tg.on{background:var(--c)}
+.tg:active{transform:scale(.94)}
+.tg .e{font-size:22px;line-height:1.2}
+.tg .n{font-size:12px;font-weight:700;white-space:nowrap}
+.tg .m{font-size:18px;line-height:1}
+
+.pay{background:var(--creme);color:var(--text);border-radius:24px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.pay hr{border:0;height:1px;background:rgba(38,32,26,.15);margin:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row.big{font-size:20px;font-weight:600}
+.sum{font-size:44px;font-weight:800;color:var(--rot)}
+.lnk{color:var(--rot);font-weight:700;font-size:15px}
+.chips{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.chips button{height:52px;border-radius:12px;background:var(--tanne);color:#fff;font-weight:600;font-size:18px}
+.chips button:active{transform:scale(.94)}
+.res{display:flex;justify-content:space-between;align-items:center;min-height:58px;padding:0 14px;border-radius:14px;font-size:20px;font-weight:600}
+.res b{font-size:34px;font-weight:800}
+.res.off{background:rgba(128,128,128,.15);color:rgba(38,32,26,.6)}
+.res.ok{background:var(--gruen);color:#fff}
+.res.bad{background:var(--rot);color:#fff}
+
+.actions{display:flex;gap:12px}
+.trash{width:64px;height:58px;border-radius:18px;background:rgba(255,255,255,.14);color:var(--creme);font-size:24px}
+.pay-btn{flex:1;min-height:58px;border-radius:18px;background:linear-gradient(#f8d675,#e8b93f);color:var(--nacht);font-size:22px;font-weight:700;padding:0 16px}
+.trash:active,.pay-btn:active{transform:scale(.96)}
+
+/* Karten, Bestellungen, Statistik */
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start}
+.card{background:var(--creme);color:var(--text);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.oh{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;font-weight:700}
+.oh em{font-style:normal;color:var(--rot);font-size:20px}
+.ln{height:1px;background:rgba(38,32,26,.15);margin:4px 0}
+.op{display:flex;justify-content:space-between;font-size:15px;font-weight:700}
+.od{display:flex;justify-content:space-between;font-size:15px;padding-left:12px}
+.od.aus span{text-decoration:line-through}
+.od .ja{color:var(--gruen)} .od .nein{color:var(--rot)}
+.foot{display:flex;justify-content:space-between;gap:8px;margin-top:6px}
+.btn{padding:10px 14px;border-radius:12px;font-weight:700;font-size:15px}
+.btn.g{background:rgba(20,122,69,.14);color:var(--gruen)}
+.btn.r{background:rgba(184,18,36,.12);color:var(--rot)}
+
+.stat{display:grid;gap:16px;grid-template-columns:1fr 1fr;align-items:start}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.col h3{color:var(--gold);font-size:15px;margin-top:6px}
+.kacheln{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kachel{min-height:90px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;text-align:center}
+.kachel b{font-size:36px;font-weight:800}
+.kachel span{font-size:15px;font-weight:600}
+.k-rot{background:var(--rot)} .k-gruen{background:var(--gruen)}
+.k-creme{background:var(--creme);color:var(--text)} .k-gold{background:var(--gold);color:var(--nacht)}
+.zeile{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(38,32,26,.12);font-weight:600;font-size:17px}
+.zeile:last-child{border-bottom:0}
+.zeile b{font-size:20px;font-variant-numeric:tabular-nums}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:rgba(38,32,26,.1);border-radius:10px;padding:3px}
+.seg button{padding:9px;border-radius:8px;font-weight:700}
+.seg button.aktiv{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.fazit{display:flex;flex-direction:column;font-size:15px}
+.fazit b{font-size:17px}
+.bal{display:flex;flex-direction:column;gap:4px;padding:3px 0}
+.bk{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px}
+.bk small{font-size:12.5px;font-variant-numeric:tabular-nums}
+.bar{height:12px;border-radius:6px;background:rgba(38,32,26,.1);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px}
+.knopf{min-height:52px;border-radius:16px;font-weight:700;font-size:17px;padding:0 16px}
+.knopf.gold{background:var(--gold);color:var(--nacht)}
+.knopf.rot{background:var(--rot);color:#fff}
+
+/* Bearbeiten-Fenster */
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.back{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+.sheet{position:relative;width:min(560px,100%);max-height:88%;overflow:auto;background:linear-gradient(var(--tanne),var(--nacht));border:2px solid rgba(245,201,89,.6);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.sheet h2{font:700 24px Georgia,serif;color:var(--gold)}
+.sheet p{margin:0;color:var(--creme)}
+.posten2{display:flex;flex-direction:column;gap:10px}
+
+/* iPad hoch: Tasten oben, Bon darunter */
+@media (orientation:portrait) and (min-width:700px){
+  .kasse{grid-template-columns:1fr;grid-template-rows:190px minmax(0,1fr)}
+  .tiles{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr}
+  .t-menue{grid-column:auto}
+  .t .ico,.t .info{display:none}
+  .t .name{font-size:26px} .t .preis{font-size:32px}
+}
+/* Schmale Breite: Statistik einspaltig, Kopfzeile kompakter */
+.heute .kurz{display:none}
+@media (max-width:899px){
+  .stat{grid-template-columns:1fr}
+  h1{font-size:23px}
+  nav button{padding:9px 16px;font-size:16px}
+  .heute .lang{display:none} .heute .kurz{display:inline}
+}
+/* iPhone */
+@media (max-width:699px){
+  header{grid-template-columns:1fr;justify-items:center;padding:8px 12px;gap:6px}
+  h1{font-size:24px}
+  nav button{padding:8px 14px;font-size:15px}
+  .heute{display:none}
+  main{padding:0 12px 12px}
+  .kasse{display:block;height:auto}
+  .tiles{grid-template-columns:1fr 1fr;grid-template-rows:auto}
+  .t{min-height:150px}
+  .t-menue{grid-column:auto}
+  .t-limo{grid-column:1/3;min-height:90px}
+  .t .ico{font-size:30px} .t .name{font-size:24px} .t .preis{font-size:30px} .t .info{font-size:13px}
+  .bon{margin-top:14px}
+  .pl{background:none}
+  .posten{overflow:visible;padding:0}
+  .actions{position:sticky;bottom:0;padding:8px 0;background:linear-gradient(transparent,var(--nacht) 30%)}
+  .chips button{height:46px}
+}
+</style>
+</head>
+<body>
+<div class="snow" aria-hidden="true">
+  <span style="left:8%;top:6%;font-size:26px">❄</span><span style="left:82%;top:3%;font-size:18px">❄</span>
+  <span style="left:95%;top:18%;font-size:34px">❄</span><span style="left:3%;top:36%;font-size:16px">❄</span>
+  <span style="left:52%;top:48%;font-size:22px">❄</span><span style="left:94%;top:57%;font-size:18px">❄</span>
+  <span style="left:7%;top:70%;font-size:32px">❄</span><span style="left:74%;top:80%;font-size:28px">❄</span>
+  <span style="left:35%;top:91%;font-size:18px">❄</span><span style="left:91%;top:94%;font-size:22px">❄</span>
+</div>
+<div id="shell">
+  <header>
+    <h1>🎄 Schaschlik-Stand</h1>
+    <nav>
+      <button data-a="tab" data-v="kasse">Kasse</button>
+      <button data-a="tab" data-v="orders">Bestellungen</button>
+      <button data-a="tab" data-v="stat">Statistik</button>
+    </nav>
+    <div class="heute" id="heute"></div>
+  </header>
+  <main id="main"></main>
+</div>
+<div id="modal"></div>
+<noscript>Bitte JavaScript aktivieren.</noscript>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- Einstellungen: hier kannst du Preise und Zeiten ändern ---------- */
+// Preise in Cent (700 = 7,00 €)
+const PREIS = { menue: 700, ohne: 500, limo: 150 };
+// Im Menü enthalten, jeweils einzeln abwählbar
+const BEI = [
+  { n: 'Zwiebelsalat', e: '🧅', c: '#b81224' },
+  { n: 'Tzatziki',     e: '🥣', c: '#147a45' },
+  { n: 'Naanbrot',     e: '🫓', c: '#9e631f' },
+  { n: 'Limo',         e: '🥤', c: '#1f73a6' }
+];
+// Verkaufstage: 6 = Samstag, 0 = Sonntag; von/bis in Uhr
+const TAGE = { 6: { name: 'Samstag', von: 14, bis: 21 }, 0: { name: 'Sonntag', von: 12, bis: 18 } };
+/* ---------------------------------------------------------------------------- */
+
+const KEY = 'schaschlik.v1';
+const leer = () => ({ menues: [], ohne: 0, limos: 0 });
+
+function laden() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (d && Array.isArray(d.orders)) return { orders: d.orders, cur: d.cur || leer(), gegeben: d.gegeben || 0 };
+  } catch (e) {}
+  return { orders: [], cur: leer(), gegeben: 0 };
+}
+let S = laden();
+const ui = { tab: 'kasse', tag: new Date().getDay() === 0 ? 0 : 6, edit: null };
+
+function speichern() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ---------- Hilfsfunktionen ---------- */
+const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+const eur = c => (c < 0 ? '-' : '') + Math.floor(Math.abs(c) / 100) + ',' + String(Math.abs(c) % 100).padStart(2, '0') + ' €';
+const total = o => o.menues.length * PREIS.menue + o.ohne * PREIS.ohne + o.limos * PREIS.limo;
+const hat = (abg, n) => !abg.includes(n);
+const zeit = h => h + '–' + (h + 1) + ' Uhr';
+const fmtZeit = ts => new Date(ts).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const text = o => [
+  o.menues.length ? o.menues.length + '× Menü' : '',
+  o.ohne ? o.ohne + '× Ohne alles' : '',
+  o.limos ? o.limos + '× Limo' : ''
+].filter(Boolean).join(', ');
+const toggle = (arr, n) => { if (!arr) return; const i = arr.indexOf(n); if (i >= 0) arr.splice(i, 1); else arr.push(n); };
+const canPay = () => { const s = total(S.cur); return s > 0 && (S.gegeben === 0 || S.gegeben >= s); };
+const heuteListe = () => { const d = new Date().toDateString(); return S.orders.filter(o => new Date(o.ts).toDateString() === d); };
+
+/* ---------- Bausteine ---------- */
+function menuCard(i, abg, o) {
+  const x = o.rm ? `<button class="x" data-a="rmM" data-i="${i}" aria-label="Menü ${i + 1} entfernen">✕</button>` : '';
+  const tg = BEI.map(b => {
+    const on = hat(abg, b.n);
+    return `<button class="tg ${on ? 'on' : ''}" style="--c:${b.c}" data-a="${o.act}" data-i="${i}" data-n="${b.n}"${o.id ? ` data-id="${o.id}"` : ''} aria-pressed="${on}" aria-label="${b.n}: ${on ? 'genommen' : 'nicht genommen'}"><span class="e">${b.e}</span><span class="n">${b.n}</span><span class="m">${on ? '✓' : '✕'}</span></button>`;
+  }).join('');
+  return `<div class="pc"><div class="ph"><b>Menü ${i + 1}</b><span>${eur(PREIS.menue)}</span>${x}</div><div class="sk">🍢 Schaschlik</div><div class="tgs">${tg}</div></div>`;
+}
+function einfachCard(titel, preis, emoji, rmAktion) {
+  return `<div class="pc"><div class="ph"><b>${titel}</b><span>${eur(preis)}</span><button class="x" data-a="${rmAktion}" aria-label="${titel} entfernen">✕</button></div><div class="sk">${emoji}</div></div>`;
+}
+function tile(k, name, info, ico, preis, n, farbe) {
+  return `<button class="t t-${k}" style="--c:${farbe}" data-a="add" data-k="${k}" aria-label="${name} hinzufügen, ${n} in der Bestellung"><span class="ico">${ico}</span><span class="name">${name}</span><span class="info">${info}</span><span class="preis">${eur(preis)}</span>${n ? `<span class="badge">${n}</span>` : ''}</button>`;
+}
+
+/* ---------- Ansichten ---------- */
+function viewKasse() {
+  const c = S.cur, sum_ = total(c);
+  const rest = S.gegeben - sum_, offen = S.gegeben === 0, reicht = rest >= 0;
+  const posten = c.menues.map((a, i) => menuCard(i, a, { rm: true, act: 'tog' })).join('')
+    + Array.from({ length: c.ohne }, (_, i) => einfachCard('Ohne alles ' + (i + 1), PREIS.ohne, '🍢 Schaschlik', 'rmO')).join('')
+    + Array.from({ length: c.limos }, (_, i) => einfachCard('Limo einzeln ' + (i + 1), PREIS.limo, '🥤 Limo', 'rmL')).join('');
+  return `<div class="kasse">
+    <div class="tiles">
+      ${tile('menue', 'Menü', 'Schaschlik, Zwiebelsalat, Tzatziki, Naanbrot &amp; Limo', '🎁', PREIS.menue, c.menues.length, 'var(--rot)')}
+      ${tile('ohne', 'Ohne alles', 'Nur Schaschlik', '🔥', PREIS.ohne, c.ohne, 'var(--gruen)')}
+      ${tile('limo', 'Limo einzeln', 'Sorte frei wählbar', '🥤', PREIS.limo, c.limos, 'var(--limo)')}
+    </div>
+    <div class="bon">
+      <div class="pl">
+        <div class="plh"><b>🛒 Aktuelle Bestellung</b><span>${text(c)}</span></div>
+        <div class="posten" id="posten">${sum_ ? posten : '<p class="leer">Noch nichts gewählt.<br>Tippe ein Gericht an.</p>'}</div>
+      </div>
+      <div class="pay">
+        <div class="row big"><span>Zu zahlen</span><b class="sum">${eur(sum_)}</b></div>
+        <hr>
+        <div class="row"><b>Gegeben: ${eur(S.gegeben)}</b><button class="lnk" data-a="gReset"${S.gegeben ? '' : ' disabled'}>Neu eingeben</button></div>
+        <div class="chips">${[1, 2, 5, 10, 20, 50].map(n => `<button data-a="geld" data-n="${n}"${sum_ ? '' : ' disabled'}>${n} €</button>`).join('')}</div>
+        <div class="res ${offen ? 'off' : reicht ? 'ok' : 'bad'}"><span>${offen || reicht ? 'Rückgeld' : 'Es fehlen'}</span><b>${offen ? '–' : eur(Math.abs(rest))}</b></div>
+      </div>
+      <div class="actions">
+        <button class="trash" data-a="clear"${sum_ || S.gegeben ? '' : ' disabled'} aria-label="Bestellung leeren">🗑</button>
+        <button class="pay-btn" data-a="pay"${canPay() ? '' : ' disabled'}>✓ Bezahlt${sum_ ? ' · ' + eur(sum_) : ''}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function orderCard(o) {
+  let h = `<div class="oh"><span>${fmtZeit(o.ts)}</span><em>${eur(total(o))}</em></div>`;
+  o.menues.forEach((a, i) => {
+    h += `<div class="ln"></div><div class="op"><span>Menü ${i + 1}</span><span>${eur(PREIS.menue)}</span></div>`
+      + `<div class="od"><span>🍢 Schaschlik</span><span class="ja">✓</span></div>`
+      + BEI.map(b => { const on = hat(a, b.n); return `<div class="od ${on ? '' : 'aus'}"><span>${b.e} ${b.n}</span><span class="${on ? 'ja' : 'nein'}">${on ? '✓' : '✕'}</span></div>`; }).join('');
+  });
+  for (let i = 0; i < o.ohne; i++) h += `<div class="ln"></div><div class="op"><span>Ohne alles ${i + 1}</span><span>${eur(PREIS.ohne)}</span></div><div class="od"><span>🍢 Schaschlik</span><span class="ja">✓</span></div>`;
+  for (let i = 0; i < o.limos; i++) h += `<div class="ln"></div><div class="op"><span>Limo einzeln ${i + 1}</span><span>${eur(PREIS.limo)}</span></div><div class="od"><span>🥤 Limo</span><span class="ja">✓</span></div>`;
+  h += `<div class="ln"></div><div class="foot">${o.menues.length ? `<button class="btn g" data-a="edit" data-id="${o.id}">⚙ Beilagen ändern</button>` : '<span></span>'}<button class="btn r" data-a="del" data-id="${o.id}">🗑 Löschen</button></div>`;
+  return `<div class="card">${h}</div>`;
+}
+function viewOrders() {
+  if (!S.orders.length) return '<p class="leer big">Noch keine Bestellungen ❄️</p>';
+  return `<div class="grid">${S.orders.map(orderCard).join('')}</div>`;
+}
+
+function stunden(day) {
+  const t = TAGE[day], list = S.orders.filter(o => new Date(o.ts).getDay() === day);
+  if (!list.length) return { rows: [], tage: 0 };
+  const m = {}, tage = new Set();
+  for (let h = t.von; h < t.bis; h++) m[h] = { h, b: 0, p: 0, offen: true };
+  list.forEach(o => {
+    const d = new Date(o.ts), h = d.getHours();
+    tage.add(d.toDateString());
+    const r = m[h] || (m[h] = { h, b: 0, p: 0, offen: false });
+    r.b++; r.p += o.menues.length + o.ohne;
+  });
+  return { rows: Object.values(m).sort((a, b) => a.h - b.h), tage: tage.size };
+}
+
+function viewStat() {
+  const O = S.orders;
+  const nM = sum(O, o => o.menues.length), nO = sum(O, o => o.ohne), nL = sum(O, o => o.limos), ums = sum(O, total);
+  const bc = n => sum(O, o => o.menues.filter(a => hat(a, n)).length);
+  const kach = (t, w, c) => `<div class="kachel ${c}"><b>${w}</b><span>${t}</span></div>`;
+  const z = (l, w) => `<div class="zeile"><span>${l}</span><b>${w}</b></div>`;
+
+  const st = stunden(ui.tag), t = TAGE[ui.tag];
+  const offen = st.rows.filter(r => r.offen);
+  const mx = Math.max(0, ...offen.map(r => r.p)), mn = offen.length ? Math.min(...offen.map(r => r.p)) : 0;
+  const vergl = mx > mn, skala = Math.max(1, ...st.rows.map(r => r.p));
+  const fazit = (ti, w) => `<div class="fazit"><b>${ti}: ${w} Portionen</b><span>${offen.filter(r => r.p === w).map(r => zeit(r.h)).join(', ')}</span></div>`;
+  const balken = r => {
+    let c = 'var(--gruen)';
+    if (!r.offen) c = '#888'; else if (vergl && r.p === mx) c = 'var(--rot)'; else if (vergl && r.p === mn) c = 'var(--gold)';
+    return `<div class="bal"><div class="bk"><b>${zeit(r.h)}${r.offen ? '' : ' (außerhalb)'}</b><small>Portionen: ${r.p} · Bestellungen: ${r.b}</small></div><div class="bar"><i style="width:${r.p / skala * 100}%;background:${c}"></i></div></div>`;
+  };
+
+  return `<div class="stat">
+    <div class="col">
+      <div class="kacheln">${kach('Menü', nM, 'k-rot')}${kach('Ohne alles', nO, 'k-gruen')}${kach('Schaschlik gesamt', nM + nO, 'k-creme')}${kach('Umsatz', eur(ums), 'k-gold')}</div>
+      <h3>Beilagen und Limo in den Menüs</h3>
+      <div class="card">${BEI.map(b => z(b.e + ' ' + b.n, bc(b.n) + ' von ' + nM)).join('')}</div>
+      <h3>Limo</h3>
+      <div class="card">${z('🥤 Limo einzeln', nL)}${z('🥤 Limo gesamt (Menü + einzeln)', bc('Limo') + nL)}${z('Umsatz Limo einzeln', eur(nL * PREIS.limo))}</div>
+    </div>
+    <div class="col">
+      <h3>Uhrzeiten (Portionen je Stunde)</h3>
+      <div class="card">
+        <div class="seg">${[6, 0].map(d => `<button class="${ui.tag === d ? 'aktiv' : ''}" data-a="tag" data-v="${d}">${TAGE[d].name}</button>`).join('')}</div>
+        <div style="font-size:15px">${t.von}–${t.bis} Uhr · erfasste Tage: ${st.tage}</div>
+        ${st.rows.length ? (vergl ? fazit('🔥 Am meisten', mx) + fazit('❄️ Am wenigsten', mn) : '') + st.rows.map(balken).join('') : '<div>Noch keine Bestellungen an diesem Tag ❄️</div>'}
+      </div>
+      <button class="knopf gold" data-a="csv"${O.length ? '' : ' disabled'}>📤 Bestellungen sichern (Tabelle teilen)</button>
+      <button class="knopf rot" data-a="reset"${O.length ? '' : ' disabled'}>↺ Alles zurücksetzen</button>
+    </div>
+  </div>`;
+}
+
+function viewEdit() {
+  const o = S.orders.find(x => x.id === ui.edit);
+  if (!o) return '';
+  return `<div class="overlay"><div class="back" data-a="close"></div><div class="sheet">
+    <h2>🎄 Beilagen ändern</h2><p>${fmtZeit(o.ts)} · ${text(o)}</p>
+    <div class="posten2">${o.menues.map((a, i) => menuCard(i, a, { act: 'etog', id: o.id })).join('')}</div>
+    <button class="pay-btn" data-a="close">Fertig</button></div></div>`;
+}
+
+/* ---------- Aktionen ---------- */
+function exportCsv() {
+  const k = ['Zeit', 'Menü', 'Ohne alles', 'Limo einzeln', ...BEI.map(b => b.n + ' im Menü'), 'Summe'];
+  const z = S.orders.slice().reverse().map(o => [
+    new Date(o.ts).toLocaleString('de-DE'), o.menues.length, o.ohne, o.limos,
+    ...BEI.map(b => o.menues.filter(a => hat(a, b.n)).length), eur(total(o))
+  ].join(';'));
+  const t = [k.join(';'), ...z].join('\n');
+  if (navigator.share) navigator.share({ title: 'Schaschlik-Bestellungen', text: t }).catch(() => {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => alert('Tabelle in die Zwischenablage kopiert.'), () => alert(t));
+  else alert(t);
+}
+
+const A = {
+  tab(el) { ui.tab = el.dataset.v; },
+  add(el) {
+    const k = el.dataset.k;
+    if (k === 'menue') S.cur.menues.push([]); else if (k === 'ohne') S.cur.ohne++; else S.cur.limos++;
+  },
+  rmM(el) { S.cur.menues.splice(+el.dataset.i, 1); },
+  rmO() { S.cur.ohne = Math.max(0, S.cur.ohne - 1); },
+  rmL() { S.cur.limos = Math.max(0, S.cur.limos - 1); },
+  tog(el) { toggle(S.cur.menues[+el.dataset.i], el.dataset.n); },
+  geld(el) { S.gegeben += (+el.dataset.n) * 100; },
+  gReset() { S.gegeben = 0; },
+  clear() { S.cur = leer(); S.gegeben = 0; },
+  pay() {
+    if (!canPay()) return;
+    S.orders.unshift({ id: uid(), ts: Date.now(), menues: S.cur.menues, ohne: S.cur.ohne, limos: S.cur.limos });
+    S.cur = leer(); S.gegeben = 0;
+  },
+  edit(el) { ui.edit = el.dataset.id; },
+  close() { ui.edit = null; },
+  etog(el) { const o = S.orders.find(x => x.id === el.dataset.id); if (o) toggle(o.menues[+el.dataset.i], el.dataset.n); },
+  del(el) { if (confirm('Bestellung löschen?\nDas kann nicht rückgängig gemacht werden.')) S.orders = S.orders.filter(o => o.id !== el.dataset.id); },
+  tag(el) { ui.tag = +el.dataset.v; },
+  reset() { if (confirm('Alle Bestellungen löschen?\nDas kann nicht rückgängig gemacht werden.')) S.orders = []; },
+  csv() { exportCsv(); }
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]');
+  if (!el || el.disabled) return;
+  const f = A[el.dataset.a];
+  if (!f) return;
+  f(el); speichern(); render();
+});
+
+/* ---------- Darstellung ---------- */
+let letzterTab = null;
+function render() {
+  const main = document.getElementById('main'), modal = document.getElementById('modal');
+  const keepMain = main.scrollTop;
+  const p = document.getElementById('posten'), keepP = p ? p.scrollTop : 0;
+  const sh = modal.querySelector('.sheet'), keepS = sh ? sh.scrollTop : 0;
+
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('aktiv', b.dataset.v === ui.tab));
+  const h = heuteListe();
+  document.getElementById('heute').innerHTML = '<span class="lang">Heute: ' + h.length + ' Bestellungen · ' + eur(sum(h, total)) + '</span><span class="kurz">Heute: ' + h.length + ' · ' + eur(sum(h, total)) + '</span>';
+
+  main.innerHTML = ui.tab === 'kasse' ? viewKasse() : ui.tab === 'orders' ? viewOrders() : viewStat();
+  modal.innerHTML = viewEdit();
+
+  if (letzterTab === ui.tab) {
+    main.scrollTop = keepMain;
+    const p2 = document.getElementById('posten'); if (p2) p2.scrollTop = keepP;
+  }
+  const s2 = modal.querySelector('.sheet'); if (s2) s2.scrollTop = keepS;
+  letzterTab = ui.tab;
+}
+
+render();
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
